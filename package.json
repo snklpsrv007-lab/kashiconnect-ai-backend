@@ -1,0 +1,14 @@
+
+{
+  "name": "kashiconnect-ai-backend",
+  "version": "1.0.0",
+  "description": "Backend for KashiConnect AI",
+  "main": "Server.js",
+  "scripts": {
+    "start": "node Server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "cors": "^2.8.5"
+  }
+}
