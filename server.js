@@ -38,7 +38,7 @@ app.post("/chat", async (req, res) => {
           "Authorization": `Bearer ${apiKey}`
         },
         body: JSON.stringify({
-          model: "llama-3.3-70b-versatile",
+          model: "openai/gpt-oss-120b",
           messages: [
             {
               role: "system",
@@ -58,7 +58,10 @@ app.post("/chat", async (req, res) => {
     const data = await response.json();
 
     if (!response.ok) {
-      console.error("Groq API error:", data.error?.message || response.status);
+      console.error(
+        "Groq API error:",
+        data.error?.message || response.status
+      );
 
       return res.status(502).json({
         error: "Groq AI service is temporarily unavailable."
@@ -67,7 +70,7 @@ app.post("/chat", async (req, res) => {
 
     const reply = data.choices?.[0]?.message?.content;
 
-    if (!reply) {
+    if (!reply || typeof reply !== "string") {
       return res.status(502).json({
         error: "Groq returned an empty response."
       });
