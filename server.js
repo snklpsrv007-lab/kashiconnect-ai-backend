@@ -21,26 +21,32 @@ app.post("/chat", async (req, res) => {
       });
     }
 
+    const apiKey = process.env.GEMINI_API_KEY;
+
+    if (!apiKey) {
+      return res.status(500).json({
+        error: "Gemini API key is not configured."
+      });
+    }
+
     const response = await fetch(
-      "https://api.openai.com/v1/chat/completions",
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
       {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${process.env.OPENAI_API_KEY}`
+          "x-goog-api-key": apiKey
         },
         body: JSON.stringify({
-          model: "gpt-4o-mini",
-          messages: [
-            {
-              role: "system",
-              content: "You are KashiConnect AI, a friendly and knowledgeable Varanasi tourism guide. Help visitors explore temples, ghats, food, culture and travel in Varanasi. Reply in the language used by the visitor."
-            },
-            {
-              role: "user",
-              content: message
-            }
-          ]
+          systemInstruction: {
+            parts: [{
+              text: "You are KashiConnect AI, a friendly and knowledgeable Varanasi tourism guide. Help visitors explore temples, ghats, food, culture and travel in Varanasi. Reply in the language used by the visitor."
+            }]
+          },
+          contents: [{
+            role: "user",
+            parts: [{ text: message }]
+          }]
         })
       }
     );
@@ -48,18 +54,26 @@ app.post("/chat", async (req, res) => {
     const data = await response.json();
 
     if (!response.ok) {
-      console.error("OpenAI API error:", data);
+      console.error("Gemini API error:", data.error?.message || response.status);
       return res.status(502).json({
-        error: "AI service is temporarily unavailable."
+        error: "Gemini AI service is temporarily unavailable."
       });
     }
 
-    res.json({
-      reply: data.choices[0].message.content
-    });
+    const reply = data.candidates?.[0]?.content?.parts
+      ?.map(part => part.text || "")
+      .join("");
+
+    if (!reply) {
+      return res.status(502).json({
+        error: "Gemini returned an empty response."
+      });
+    }
+
+    res.json({ reply });
 
   } catch (error) {
-    console.error(error);
+    console.error("Server error:", error.message);
     res.status(500).json({
       error: "Something went wrong."
     });
@@ -71,3 +85,4 @@ const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`KashiConnect AI server running on port ${PORT}`);
 });
+
