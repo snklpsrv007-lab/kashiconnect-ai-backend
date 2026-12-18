@@ -21,32 +21,36 @@ app.post("/chat", async (req, res) => {
       });
     }
 
-    const apiKey = process.env.GEMINI_API_KEY;
+    const apiKey = process.env.GROQ_API_KEY;
 
     if (!apiKey) {
       return res.status(500).json({
-        error: "Gemini API key is not configured."
+        error: "Groq API key is not configured."
       });
     }
 
     const response = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+      "https://api.groq.com/openai/v1/chat/completions",
       {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-goog-api-key": apiKey
+          "Authorization": `Bearer ${apiKey}`
         },
         body: JSON.stringify({
-          systemInstruction: {
-            parts: [{
-              text: "You are KashiConnect AI, a friendly and knowledgeable Varanasi tourism guide. Help visitors explore temples, ghats, food, culture and travel in Varanasi. Reply in the language used by the visitor."
-            }]
-          },
-          contents: [{
-            role: "user",
-            parts: [{ text: message }]
-          }]
+          model: "llama-3.3-70b-versatile",
+          messages: [
+            {
+              role: "system",
+              content: "You are KashiConnect AI, a friendly and knowledgeable Varanasi tourism guide. Help visitors explore temples, ghats, food, culture and travel in Varanasi. Reply in the language used by the visitor. Be helpful, accurate and conversational."
+            },
+            {
+              role: "user",
+              content: message
+            }
+          ],
+          temperature: 0.7,
+          max_tokens: 1024
         })
       }
     );
@@ -54,19 +58,18 @@ app.post("/chat", async (req, res) => {
     const data = await response.json();
 
     if (!response.ok) {
-      console.error("Gemini API error:", data.error?.message || response.status);
+      console.error("Groq API error:", data.error?.message || response.status);
+
       return res.status(502).json({
-        error: "Gemini AI service is temporarily unavailable."
+        error: "Groq AI service is temporarily unavailable."
       });
     }
 
-    const reply = data.candidates?.[0]?.content?.parts
-      ?.map(part => part.text || "")
-      .join("");
+    const reply = data.choices?.[0]?.message?.content;
 
     if (!reply) {
       return res.status(502).json({
-        error: "Gemini returned an empty response."
+        error: "Groq returned an empty response."
       });
     }
 
@@ -74,6 +77,7 @@ app.post("/chat", async (req, res) => {
 
   } catch (error) {
     console.error("Server error:", error.message);
+
     res.status(500).json({
       error: "Something went wrong."
     });
@@ -85,4 +89,3 @@ const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`KashiConnect AI server running on port ${PORT}`);
 });
-
